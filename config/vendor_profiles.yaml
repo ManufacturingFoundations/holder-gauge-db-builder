@@ -1,0 +1,1041 @@
+defaults:
+  unit: mm
+  gauge_symbols:
+  - L
+  - L1
+  - A
+  - LF
+  - LPR
+  - G.L.
+  - GL
+  - ゲージ長
+  extra_candidate_hints:
+  - SK40
+  - SK50
+  - HSK-A63
+  - DIN 69871
+  - Order No
+  - Bestell-Nr
+  - Part No
+  exclude_model_patterns: []
+  prompt_notes:
+  - 主軸テーパーシャンクを持つツールホルダー本体だけを対象にする。
+  - 型番の ... 省略は展開し、展開できない行は出さない。
+  category_keywords:
+    face_mill_arbor:
+    - フェイスミルアーバ
+    - フェイスミルアーバー
+    - FACE MILL ARBOR
+    - 正面フライスアーバ
+    - FMH
+    - FMA
+    - アーバー
+    hydro_chuck:
+    - ハイドロ
+    - HYDRO
+    - TENDO
+    - 油圧
+    shrink_fit:
+    - 焼きばめ
+    - シュリンク
+    - SHRINK
+    - SHRINK FIT
+    collet_chuck:
+    - コレット
+    - COLLET
+    - NEW BABY
+    - MEGA NEW BABY
+    - ERコレット
+    milling_chuck:
+    - ミーリングチャック
+    - MILLING CHUCK
+    - 強力チャック
+    drill_chuck:
+    - ドリルチャック
+    - DRILL CHUCK
+    side_lock:
+    - サイドロック
+    - SIDE LOCK
+    - ウェルドン
+    - WELDON
+    tap_holder:
+    - タップ
+    - TAP HOLDER
+    - シンクロタップ
+    boring_holder:
+    - ボーリング
+    - BORING
+    extension_reducer:
+    - エクステンション
+    - 延長
+    - レデューサ
+    - EXTENSION
+    tool_adapter:
+    - アダプタ
+    - ADAPTER
+    - 変換
+    other: []
+vendors:
+  BIG:
+    unit: mm
+    gauge_symbols:
+    - L
+    - L1
+    - A
+    extra_candidate_hints:
+    - BBT
+    - 二面拘束
+    - ビッグプラス
+    - BIG CAPTO
+    exclude_model_patterns:
+    - ^NBC\d
+    - ^MEGA\d+N?$
+    - ^(?:MGN|MGR|MPS)\d
+    prompt_notes:
+    - 'BIG のコレットは MEGA NEW BABY 系を collet_chuck とする。'
+    - 'ゲージ長は L 列（主軸基準面からホルダー先端まで）を使う。L1 は首下長さ・突出し部の長さなので使わない。フェイスミルアーバは L（アーバ端面まで）を使い、L1・L2・L3 は使わない。'
+    - '型番は BBT30-MEGA6N-60、BBT40-HMC20S-105、BBT50-FMH22.225-47-60、HSK-A63-MEGA13N-100 のようにシャンクを含めた本体型式を使う。末尾の /NL（ナット無し）は落としてよい。'
+    - '表の行が「-MEGA6N-60」「-90」のようにハイフン始まりの省略表記なら、直前の完全な型式のシャンクやシリーズ部分を補って完全な型番にする。'
+    - 'ビッグプラスと BT の型式が同じ行に並ぶ表では、両方の型式をそれぞれ 1 行ずつ出す（L 寸法は共通）。'
+    - '対象は A章（BBT/BTシャンク）、B章（HSKシャンク）、L章（機械メーカ専用ツーリング）のマシニングセンタ用ホルダー本体だけ。C章ストレートシャンク、D章旋削工具、E章・F章の旋削・旋盤用ツーリング、G章アクセサリ（コレット・ナット・プルボルト・レンチ）、H章周辺機器、I章センサ・計測器、J章 IT、K章切削工具、M章汎用機用ツーリング、N章パーツリストからは行を抽出しない。'
+    - 'NBC コレット、メガナット、メガレンチ、アジャストスクリュ、プルボルト、テストバーはホルダー本体ではない。'
+    filename_parser:
+      enabled: true
+      gauge_min_mm: 15.0
+      gauge_max_mm: 500.0
+      strip_patterns: []
+      gauge_patterns:
+      - regex: '[-_](\d+(?:\.\d+)?)[A-Z]*$'
+        unit: mm
+        scale: 1
+      category_rules:
+      - category_id: side_lock
+        patterns:
+        - '(?<![A-Z])SL\d'
+      - category_id: face_mill_arbor
+        patterns:
+        - FMH
+        - FMA
+        - FMC
+        - FMB
+        - SCA
+      - category_id: tool_adapter
+        patterns:
+        - CKB
+        - MTA
+        - ISL
+        - JTA
+        - TSLE
+        - TSL
+        - 'M\d+-FC[MR]'
+        - 'M\d+DP'
+    series_category:
+      MEGA NEW BABY: collet_chuck
+      NEW BABY CHUCK: collet_chuck
+      メガニューベビーチャック: collet_chuck
+      ニューベビーチャック: collet_chuck
+      メガマイクロチャック: collet_chuck
+      メガEチャック: collet_chuck
+      MEGA DOUBLE POWER CHUCK: milling_chuck
+      メガダブルパワーチャック: milling_chuck
+      メガパーフェクトグリップ: milling_chuck
+      ハイドロチャック: hydro_chuck
+      油圧チャック: hydro_chuck
+      焼きばめチャック: shrink_fit
+      フェイスミルアーバ: face_mill_arbor
+      FACE MILL ARBOR: face_mill_arbor
+      正面フライスアーバ: face_mill_arbor
+      サイドカッタアーバ: face_mill_arbor
+      メガシンクロタッピングホルダ: tap_holder
+      MEGA SYNCHRO: tap_holder
+      シンクロタップ: tap_holder
+      タッパ: tap_holder
+      ドリルチャック: drill_chuck
+      キーレスチャック: drill_chuck
+      KAISERボーリング: boring_holder
+      ボーリング: boring_holder
+      ベーシックホルダ: tool_adapter
+  HAIMER:
+    unit: mm
+    gauge_symbols:
+    - A
+    - L
+    - L1
+    extra_candidate_hints:
+    - SK40
+    - SK50
+    - HSK-A63
+    - HSK-A100
+    - DIN 69871
+    - Bestell-Nr
+    - A32
+    - A63
+    - BT40
+    - HSK-E
+    - HSK-F
+    - PSC
+    exclude_model_patterns:
+    - ^DL\d+$
+    - (?:^|-)(?:79|83|84|85)\.\d{3}
+    - ^PSC\s*\d{2}$
+    prompt_notes:
+    - '型番の ... 省略表記は禁止。表の横展開で完全な注文番号（例: 40.490.DL10）を作り、展開できない行は出力しない。'
+    - 同一ページに 40.300... と 40.305... のような複数ベース番号があるマトリクス表では、各ベース番号に横軸サフィックス（.06、.16、.06.2 など）を付けて完全な注文番号にする。A 列が空欄（—）の組み合わせは出力しない。
+    - ゲージ長は A 列だけを使い、L1 や把握径など別列の数値を結合しない。
+    - DL10 のような Duo-Lock インターフェース単体はホルダー本体ではない。
+    - HAIMER MILL のエンドミル本体、Balancing Technology のバランシングアダプター、クランピングスクリューのアクセサリ表はホルダー本体ではない。
+    - DUO-LOCK モノブロックホルダーは shrink_fit ではなく tool_adapter とする。
+    series_category:
+      POWER SHRINK: shrink_fit
+      SHRINK FIT: shrink_fit
+      HYBRID CHUCK: hydro_chuck
+      HYDRAULIC: hydro_chuck
+      DUO-LOCK: tool_adapter
+      COLLET CHUCK: collet_chuck
+      POWER COLLET: collet_chuck
+      パワーコレット: collet_chuck
+      コレットチャック: collet_chuck
+      MILLING CHUCK: milling_chuck
+      WELDON: side_lock
+      WHISTLE NOTCH: side_lock
+      SHELL MILL: face_mill_arbor
+      FACE MILL: face_mill_arbor
+  NIKKEN:
+    unit: mm
+    gauge_symbols:
+    - L
+    - L1
+    extra_candidate_hints:
+    - NBT
+    - NC5
+    - 2LOCK
+    - Code No
+    - MBT
+    exclude_model_patterns:
+    - ^SK\d+(?:SK\d+)?$
+    - ^SKG\d
+    - ^(?:CCK|CCNK|KM|NK)\d
+    - ^CKFN
+    prompt_notes:
+    - 'SK10 や SK16 はコレット単体なので抽出しない。'
+    - '型番には BT/NBT/HSK などのシャンクを含める。'
+    - '対象は nc_tool_system.pdf（NCトータルツーリングシステム）。J_REAMER_165id_link.pdf はリーマ（切削工具）なので抽出しない。J_BORING_9916.pdf はボーリングヘッド・カートリッジ中心で、シャンク付きベーシックホルダの行だけを boring_holder として出す。'
+    - 'ゲージ長は L 列（基準面からの長さ）を使う。Code No. の説明にある「基準面からの長さの呼び」は L 寸法と同じ。L1・L2・L3・ℓ は使わない。'
+    - 'Code No. が BT40-SK10- のようにシャンクだけ書かれ、続く -SK16-、-90P などが省略されている表では、シャンクとシリーズと L 呼びを結合して BT40-SK16-90P のような完全な Code No. にする。P などの末尾記号は落とさない。'
+    - 'SKG コレット、CCK・NK コレット、ナット、スパナ、プルボルト、チップ、ボーリングヘッド単体・カートリッジ・スペーサはホルダー本体ではない。'
+    filename_parser:
+      enabled: true
+      gauge_min_mm: 15.0
+      gauge_max_mm: 500.0
+      strip_patterns:
+      - '_B$'
+      - '-IDU$'
+      - '-ATB$'
+      - '-AT$'
+      - '-C3$'
+      - '-AA$'
+      gauge_patterns:
+      - regex: '[-_](\d+(?:\.\d+)?)[A-Z]*$'
+        unit: mm
+        scale: 1
+      category_rules:
+      - category_id: side_lock
+        patterns:
+        - SLS
+        - '(?<![A-Z])SL\d'
+      - category_id: face_mill_arbor
+        patterns:
+        - FMH
+        - SCA
+        - FMA
+        - FMC
+        - SMA
+        - FMB
+        - SMB
+      - category_id: tool_adapter
+        patterns:
+        - MTA
+        - MTB
+        - UMT
+    series_category:
+      MINI-MINI: collet_chuck
+      ミニミニチャック: collet_chuck
+      SLIM CHUCK: collet_chuck
+      スリムチャック: collet_chuck
+      MILLING CHUCK: milling_chuck
+      ミーリングチャック: milling_chuck
+      マルチロックミーリングチャック: milling_chuck
+      FACE MILL ARBOR: face_mill_arbor
+      フェイスミルアーバ: face_mill_arbor
+      正面フライスアーバ: face_mill_arbor
+      焼きばめ: shrink_fit
+      タッパ: tap_holder
+      ドリルチャック: drill_chuck
+      ボーリング: boring_holder
+      ZMAC: boring_holder
+  YUKIWA:
+    unit: mm
+    gauge_symbols:
+    - L
+    - L1
+    extra_candidate_hints:
+    - SGC
+    - HGC
+    - NDC
+    - GGC
+    - EYC
+    exclude_model_patterns:
+    - ^(?:SG|SGN|CT-SG|ST-SG)\d
+    - ^(?:CSH|CSE|APM)\d
+    - ^(?:CW|S)\d+$
+    prompt_notes:
+    - 'ページ見出しのシャンク（例: BT30）を各行の型番へ結合する。'
+    - 'ゲージ長は L 列（主軸基準面から先端まで）を最優先で使い、L 列がある表では L1 列（首下長・パイロット長）を絶対に使わない。L1 は L 列が存在しない表でのみ使う。'
+    - '型番は表の「型番 Model」列（例: SGC16AD、NDC7、NDC32、FMA22）にページ見出しのシャンクを付け、末尾に必ず -<ゲージ長L> を結合する（例: BT30-HGC6-45、BT30-NDC7-60、BT30-NDC7-90、BT40-NDC32-105、BBT30-FMA22-40）。すでに末尾に長さが付いている型番には二重に付けない。'
+    - '同じ基本型番（例: BT30-NDC7）に複数の L 値がある表では、決して基本型番だけのまま出力せず、必ず各行の L 値を末尾に付けた一意の完全型番（BT30-NDC7-60、BT30-NDC7-90 等）として出力する。'
+    - '対象はマシニングセンタ用ホルダー本体（15T・S20T・BT30〜BT50・BBT・HSK シャンク）。カタログ後半の別売品（コレット、ロックナット、プルスタッド、スパナ・レンチ、長さ調整ねじ、プリセッタ、テーパゲージ、ツールクランプ）と技術資料・規格ページからは行を抽出しない。'
+    - 'チャッキングツール・クイックチェンジシステムのストレートシャンク品は主軸テーパーシャンクを持たないので抽出しない。'
+    series_category:
+      DREAM CHUCK: collet_chuck
+      SUPER G1 CHUCK: collet_chuck
+      スーパーG1チャック: collet_chuck
+      SGC: collet_chuck
+      HGC: collet_chuck
+      GGC: collet_chuck
+      NDC: collet_chuck
+      ニュードリルミルチャック: collet_chuck
+      EYチャック: collet_chuck
+      EYC: collet_chuck
+      PCH: collet_chuck
+      ペンシルミルチャック: collet_chuck
+      SMC: collet_chuck
+      TPS: tap_holder
+      タップホルダ: tap_holder
+      FMA: face_mill_arbor
+      FMB: face_mill_arbor
+      FMC: face_mill_arbor
+      フェイスミルアーバ: face_mill_arbor
+      HSL: side_lock
+      サイドロック: side_lock
+      SLC: drill_chuck
+      キーレスドリルチャック: drill_chuck
+      JTA: tool_adapter
+      ジャコブステーパアーバ: tool_adapter
+    filename_parser:
+      enabled: true
+      gauge_min_mm: 15.0
+      gauge_max_mm: 500.0
+      strip_patterns: []
+      gauge_patterns:
+      - regex: '[-_](\d+(?:\.\d+)?)[A-Z]*$'
+        unit: mm
+        scale: 1
+      category_rules:
+      - category_id: side_lock
+        patterns:
+        - HSL
+      - category_id: face_mill_arbor
+        patterns:
+        - FMA
+      - category_id: tool_adapter
+        patterns:
+        - JTA
+  MariTool:
+    unit: mm
+    filename_parser:
+      enabled: true
+      gauge_min_mm: 15.0
+      gauge_max_mm: 500.0
+      strip_patterns:
+      - '__\d+$'
+      - '-HT$'
+      - '-WF$'
+      - '-W$'
+      gauge_patterns:
+      - regex: '[-_](\d*\.\d+|\d+(?:\.\d+)?)[A-Z]*$'
+        unit: auto
+        scale: 1
+        inch_if_dot_or_le: 15.0
+      category_rules:
+      - category_id: side_lock
+        patterns:
+        - '(?<![A-Z])EM'
+      - category_id: face_mill_arbor
+        patterns:
+        - FMA
+        - SMA
+        - HMA
+      - category_id: tool_adapter
+        patterns:
+        - SSA
+        - BBA
+  SCHUNK:
+    unit: mm
+    gauge_symbols:
+    - L1
+    - L
+    - A
+    extra_candidate_hints:
+    - SK40
+    - SK50
+    - HSK-A63
+    - DIN 69871
+    - Bestell-Nr
+    - TENDO
+    - CELSIO
+    - JIS-BT
+    exclude_model_patterns:
+    - ^ER\d+$
+    - ^GZB
+    - ^SVL
+    prompt_notes:
+    - 'TENDO は hydro_chuck とする。'
+    - 'ゲージ長は L1 列（主軸基準面からホルダー先端まで）を使う。L2・L4 は使わない。'
+    - '型番には表の ID（注文番号、例: 0208512、1324755）を使う。TENDO EC HSK-A 63 のようなシリーズ名や把握径レンジは型番にしない。STEP ファイル名は 1324755_TENDO_E_compact_BT30-DC_... のように ID で始まる。'
+    - 'シャンク表記 JIS-BT 30、BT-DC 30、SK 40、HSK-A 63、SCHUNK CAPTO C4 は shank_raw に入れる。'
+    - '27fa97026f23bbe104e0d2a650d0127b.pdf はツールホルダーのベストセラーカタログ（TENDO・CELSIO・ER・WEL など）。後半のアクセサリ（コレット、スパナ、中間スリーブ GZB-S、SVL）は抽出しない。'
+    - '769e540ab1b26ce9fc8864ee31bc4f63-1.pdf はワーククランピング（チャック・バイス・パレット・マグネット）の概要で、ツールホルダーは概要紹介だけなので行を抽出しない。'
+    - 'TENDO-E-compact_JA.pdf と TENDO-Silver_JA.pdf は油圧拡張ツールホルダー（hydro_chuck）。'
+    series_category:
+      TENDO: hydro_chuck
+      TENDO E compact: hydro_chuck
+      TENDO EC: hydro_chuck
+      TENDO Silver: hydro_chuck
+      TENDO Slim: hydro_chuck
+      TRIBOS: collet_chuck
+      SINO: collet_chuck
+      CELSIO: shrink_fit
+      ER collet chuck: collet_chuck
+      WEL: side_lock
+      ホイッスルノッチ: side_lock
+  Sandvik Coromant:
+    unit: mm
+    gauge_symbols:
+    - LF
+    - LPR
+    - L
+    - L1
+    extra_candidate_hints:
+    - CAPTO
+    - PSC
+    - Order No
+    - CoroChuck
+    - ベーシックホルダ
+    exclude_model_patterns:
+    - ^(?:393\.CG|393\.CGS)
+    prompt_notes:
+    - 'ゲージ長は LF または LPR を優先する。'
+    - '対象は H-01-56（ソリッドホルダ）、H-1-50（Coromant Capto 回転工具用ベーシックホルダ・アダプタ）、ベーシック・アダプタ（Coromant Capto ベーシックホルダ）、F-1-38 のコロマントEH ソリッドホルダ。A（旋削）、B（突切り・溝入れ）、C（ねじ切り）、D の旋削・フライス工具、E（フライス・ボーリング工具）、F（超硬エンドミル）、G（穴あけ・タップ工具）、I（旋盤タレット用クランプホルダ）、Index、K（技術情報）、Overview は切削工具・旋削用なので行を抽出しない。'
+    - '型番はカタログの型番（例: 930-B40-HD-20-088、C5-390B.55-40 050、HA06-ER20-A034-100、970-V40-25-122）をそのまま使う。注文番号（7桁の数字）は型番にしない。'
+    - 'ゲージ長は LF（プログラム長さ）を最優先し、LF が無い表では LPR を使う。LB・LB1・OAL は使わない。表は mm と inch が併記されることがあるので mm 側を使う。'
+    - '円筒シャンク・ウェルドンシャンクのホルダ、コレット単体、シール、スクリュー、部品セットはホルダー本体ではない。'
+    series_category:
+      COROMANT CAPTO: tool_adapter
+      ベーシックホルダ: tool_adapter
+      アダプタ: tool_adapter
+      CoroChuck 930: hydro_chuck
+      CoroChuck 970: hydro_chuck
+      油圧: hydro_chuck
+      焼きばめ: shrink_fit
+      shrink: shrink_fit
+      コレットチャック: collet_chuck
+      ER: collet_chuck
+      ウェルドン: side_lock
+      Weldon: side_lock
+      フェースミル: face_mill_arbor
+      フェイスミル: face_mill_arbor
+      タップホルダ: tap_holder
+  Seco:
+    unit: mm
+    gauge_symbols:
+    - LF
+    - LPR
+    - L
+    extra_candidate_hints:
+    - HSK-A63
+    - CAPTO
+    - Order No
+    - CTMS
+    - Graflex
+    - Combimaster
+    exclude_model_patterns:
+    - ^\d{7,8}$
+    - ^9[05][0A-Z]
+    - ^16C\d
+    - ^58[01]\d{4}
+    prompt_notes:
+    - 'ゲージ長は LF または LPR を優先する。'
+    - '対象は JP-ToolingSystems-SN2026.1.pdf。JP-SolidEndMills-SN2026.1.pdf はソリッドエンドミル（切削工具）なので行を抽出しない。'
+    - '型番は「製品型番」列の英数字型番（例: BT30AD-SM22-040-F3L1、BT30TFAD-ERHP16-060、HSKA63-ERHP16-200、C5-391.5603-12075、HA06-C3-032-075）を使う。隣の数字だけの製品番号（例: 03301665）や交換部品・アクセサリの番号は型番にしない。'
+    - 'ゲージ長は LF を最優先し、焼きばめホルダなどで LF と LPR が併記される場合も主軸基準面から先端までの LF を使う。LB・OAL・LFN は使わない。表は mm と inch が併記されるので mm 側を使う。'
+    - 'コンビマスタ・Graflex の交換式ヘッドや延長・リダクションは主軸テーパーシャンクを持つものだけ出す。ストレート/ウェルドンシャンクのホルダ、焼きばめ装置、アクセサリーは抽出しない。'
+    series_category:
+      焼きばめ: shrink_fit
+      Shrinkfit: shrink_fit
+      油圧チャック: hydro_chuck
+      Hydraulic: hydro_chuck
+      コレットチャック: collet_chuck
+      ERHP: collet_chuck
+      ミーリングチャック: milling_chuck
+      サイドロック: side_lock
+      シェルミル: face_mill_arbor
+      フェイスミル: face_mill_arbor
+      サイドカッタ: face_mill_arbor
+      タッピング: tap_holder
+      ドリルチャック: drill_chuck
+      Seco Capto: tool_adapter
+      Graflex: tool_adapter
+      Combimaster: tool_adapter
+      アダプタ: tool_adapter
+  SHOWA TOOL:
+    vendor_label: 聖和精機
+    unit: mm
+    gauge_symbols:
+    - L
+    - L1
+    extra_candidate_hints:
+    - BT30
+    - BT40
+    - HSK
+    - BBT
+    - HPC
+    exclude_model_patterns:
+    - ^(?:NBC|SK)\d
+    prompt_notes:
+    - '画像ページでも寸法表の型番と L 列を読む。'
+    - 'このカタログは文字情報が無い画像（アウトライン）PDF なので、ページ画像から寸法表を読む。'
+    - '型番は MODEL 列（例: HPC06H、HPC08H-CT、CSL16-060）にシャンク列（BT30・BBT30・BT40 など）を付け、長さ違いがある場合は L 寸法を末尾に付けて BBT30-HPC03H-060A、BT40-NSC10-150 のようにする。CODE 列の数字（商品コード）は型番にしない。'
+    - 'ゲージ長は L 列（主軸基準面からの長さ）を使う。マイクロンチャックの表では L1・L2 がシャンクスルーなどの補助寸法なので使わない。'
+    - 'ストレートシャンク（ST シリーズ）のホルダ、コレット、プルスタッド、調整ねじ、スパナ、汎用ツールは抽出しない。'
+    filename_parser:
+      enabled: true
+      step_folder: 聖和精機株式会社
+      gauge_min_mm: 15.0
+      gauge_max_mm: 500.0
+      strip_patterns:
+      - '-CT$'
+      gauge_patterns:
+      - regex: '[-_](\d+(?:\.\d+)?)[A-Z]*$'
+        unit: mm
+        scale: 1
+      category_rules:
+      - category_id: side_lock
+        patterns:
+        - SLA
+        - CSL
+      - category_id: face_mill_arbor
+        patterns:
+        - FMC
+        - FMB
+        - FMA
+        - FMH
+        - 'FM\d'
+      - category_id: tool_adapter
+        patterns: []
+    series_category:
+      NEW BABY CHUCK: collet_chuck
+      HPC: collet_chuck
+      マイクロンチャック: collet_chuck
+      ミクロンチャック: collet_chuck
+      MICRON CHUCK: collet_chuck
+      NSC: collet_chuck
+      SSC: collet_chuck
+      SSZ: collet_chuck
+      コレットチャック: collet_chuck
+      CTH: collet_chuck
+      ハードチャック: collet_chuck
+      HDU: hydro_chuck
+      ハイデュアルチャック: hydro_chuck
+      SLA: side_lock
+      CSL: side_lock
+      サイドロック: side_lock
+      FMA: face_mill_arbor
+      FMB: face_mill_arbor
+      FMC: face_mill_arbor
+      FMH: face_mill_arbor
+      フェイスミルアーバ: face_mill_arbor
+      SYFN: tap_holder
+      SYFS: tap_holder
+      シンクロタップ: tap_holder
+      SDC: drill_chuck
+      ドリルチャック: drill_chuck
+  MST:
+    unit: mm
+    gauge_symbols:
+    - L
+    - L1
+    extra_candidate_hints:
+    - BT30
+    - BT40
+    - HSK-A63
+    - スリムライン
+    - SLIMLINE
+    - データワン
+    - DETa-1
+    exclude_model_patterns:
+    - ^(?:CR|CF|CS)\d
+    - ^(?:CLT|HRB|HRD|HF|CBX|HBX|BLB)-
+    prompt_notes:
+    - 'フェイスミルアーバは face_mill_arbor とする。'
+    - 'ホルダー本体の寸法表があるのは MST_GE_SL_2505J.pdf（スリムライン）、MST_GE_TS_2409J.pdf（総合）、MST_MC_*、MST_HSK_kyocera_mazak_2010J.pdf、MST_SL_HYPER / Millbore / Z / monocurvelong、MST_maker_*（機械メーカー別ツーリング）など。アングルヘッド（MST_AH_*）は other として扱ってよいが、ホルダー本体ではない付属品ページは抽出しない。'
+    - '焼ばめ装置（heatrobo 系）、洗浄機（cleanbox）、クリーニングツール、キャップ（UNO3Sballoon）、メンテDVD、shrinkkit は機器・付属品なので行を抽出しない。MST_digest_ja.pdf はダイジェストなので寸法表があるページだけを対象にする。'
+    - '型番はコード列（例: BT30-SLSA6-75-M22、BT40-SLRB20S-70-M42、A63-CTH10-90、HSK40-CMA20-125）。MST の HSK-A シャンクは A63・A100 のように A で表記される。ー（長音）区切りはハイフンとして扱う。省略行の「ー95ーM42」は直前の完全なコードのシャンクとシリーズを補って完全な型番にする。'
+    - 'ゲージ長は L 列（主軸基準面から先端まで、コード末尾の長さと同じ）を使う。M（加工有効長）や L1 は使わない。'
+    - 'スリムラインコレット（CR・CF・CS）、プルスタッド、テストバー、収納BOX はホルダー本体ではない。'
+    series_category:
+      スリムライン: shrink_fit
+      SLIMLINE: shrink_fit
+      SLSA: shrink_fit
+      SLSB: shrink_fit
+      SLRA: shrink_fit
+      SLRB: shrink_fit
+      SLK: shrink_fit
+      SLFB: shrink_fit
+      焼ばめ: shrink_fit
+      SHRINK: shrink_fit
+      焼きばめ: shrink_fit
+      データワン: collet_chuck
+      DETa-1: collet_chuck
+      コレットホルダ: collet_chuck
+      COLLET HOLDER: collet_chuck
+      CTH: collet_chuck
+      CMA: collet_chuck
+      フェイスミルアーバ: face_mill_arbor
+      FMH: face_mill_arbor
+      FMC: face_mill_arbor
+      タップホルダ: tap_holder
+      アングルヘッド: other
+      ANGLE HEAD: other
+  NTTOOL:
+    unit: mm
+    gauge_symbols:
+    - L
+    - L1
+    extra_candidate_hints:
+    - BT30
+    - BT40
+    - HSK
+    - WBT
+    - UTS
+    - 型式
+    exclude_model_patterns:
+    - ^\d{4}\s?\d{6,8}$
+    - ^(?:ERP|HDP|FDC|S|L)-?\d
+    prompt_notes:
+    - '型番と L 列があるホルダー行だけを出す。'
+    - '型番は「型式 Model」列（例: BT30-ERC8-45、BT30-HDZ07-60、BT30-FMH16A-34-45、HSK63F-HDC22A-105）。型式が BT30 と -ERC8 -45 のように分かれて書かれている場合は結合する。「-60」のような省略行は直前の完全な型式のシャンクとシリーズを補う。商品コード列の数字（例: 2550 00108045）は型番にしない。'
+    - 'ゲージ長は L 列（主軸基準面から先端まで）を使う。L1・L2・L0・B は使わない。'
+    - '対象はマシニングセンタ用 NC ツーリング（BT・WBT・HSK-A/E/C・UTS・C ポリゴン・SPEEDIO）。CNC 旋盤用・自動旋盤用ツーリング（ST シャンク）、HSK・T ターニングツール、ストレートシャンク品、アクセサリ（コレット・キャップ・スパナ・プルスタッド）、専用機用ツーリングのブシュ、ツールプリセッタ、ブシュ・メントリ（切削工具）からは行を抽出しない。'
+    filename_parser:
+      enabled: true
+      gauge_min_mm: 15.0
+      gauge_max_mm: 500.0
+      strip_patterns:
+      - '-H\(R\)$'
+      - '-NC$'
+      - '-H$'
+      - '-C$'
+      - '\([A-Z]\)$'
+      gauge_patterns:
+      - regex: '[-_](\d+(?:\.\d+)?)[A-Z]*$'
+        unit: mm
+        scale: 1
+      category_rules:
+      - category_id: side_lock
+        patterns:
+        - '(?<![A-Z])SL\d'
+      - category_id: face_mill_arbor
+        patterns:
+        - FMH
+        - FMA
+        - SCA
+        - FMC
+        - FMB
+        - SMA
+        - SMH
+        - SMB
+        - SMC
+        - 'SM\d'
+      - category_id: tool_adapter
+        patterns:
+        - MTA
+        - MTB
+        - JTA
+    series_category:
+      ミーリングチャック: milling_chuck
+      Milling Chuck: milling_chuck
+      コレットホルダ: collet_chuck
+      Collet Holder: collet_chuck
+      ERC: collet_chuck
+      Rゼロホルダ: collet_chuck
+      Zero Holder: collet_chuck
+      HDZ: collet_chuck
+      ハイドロチャック: hydro_chuck
+      Hydro Chuck: hydro_chuck
+      HDC: hydro_chuck
+      PHC: hydro_chuck
+      シュリンカーチャック: shrink_fit
+      Shrink Fit: shrink_fit
+      タッピングチャック: tap_holder
+      Tapping Chuck: tap_holder
+      シンクロフィット: tap_holder
+      STM: tap_holder
+      フェイスミルアーバ: face_mill_arbor
+      FMH: face_mill_arbor
+      FMA: face_mill_arbor
+      サイドロック: side_lock
+      ドリルチャック: drill_chuck
+  REGO-FIX:
+    unit: mm
+    gauge_symbols:
+    - L
+    - L1
+    extra_candidate_hints:
+    - HSK-A63
+    - SK40
+    - PSC
+    - powRgrip
+    - Order No
+    - Part no
+    - micRun
+    exclude_model_patterns:
+    - ^PG-?(?:MB|CF|L|S|T|TAP|SG)?\b
+    - ^E\s?\d+\s?[PM]?$
+    prompt_notes:
+    - 'powRgrip と ER は collet_chuck とする。'
+    - '型番には Part no.（例: 2130.11610、4140.71540、2532.71020）を使う。STEP ファイル名は 2130.11616_BT+_30_-_ER_16_x_050 のように Part no. で始まる。「BT 30 / ER 16 x 050」のような Type 表記は型番にせず、シャンクの判定に使う。'
+    - 'ゲージ長は L 列（主軸基準面から先端まで）を使う。L1・L2（XL タイプの首下長さなど）は使わない。カタログは英語で寸法は mm。'
+    - '対象は主軸テーパーシャンク付きホルダー（HSK-A/E/F/C、SK、BT、BT+、CAT、C3〜C8）。CYL 円筒シャンクホルダー、コレット単体（PG・ER コレット）、クランプユニット（PGU・PGC）、スパナ、アクセサリは抽出しない。'
+    series_category:
+      powRgrip: collet_chuck
+      ER: collet_chuck
+      ERA: collet_chuck
+      ERM: collet_chuck
+      micRun: collet_chuck
+      secuRgrip: collet_chuck
+      PG-TAP: tap_holder
+      tapping: tap_holder
+  EMUGE-FRANKEN:
+    unit: mm
+    gauge_symbols:
+    - L1
+    - L
+    extra_candidate_hints:
+    - SK40
+    - SK50
+    - HSK-A63
+    - DIN 69871
+    - Bestell-Nr
+    - Order code
+    - FPC
+    - FMC
+    - PGR
+    - Softsynchro
+    exclude_model_patterns:
+    - ^ソフトシンクロ
+    - ^BT\d+-ソフトシンクロ
+    - ^HE\d+/
+    - ^(?:BT|SK|HSK|PSC|A)\S*-(?:6649|6665)\.
+    - ^(?:6649|6665)\.
+    - (?:^|-)F09\d+
+    prompt_notes:
+    - '型番(model_raw)には必ず注文番号(Order code / Order No.)を使う（例: 6820.400604、6476.501410、F3150K01.1、F3156I53.1）。A40-PGR
+      15 や ソフトシンクロ 1-4 のようなシリーズ名や把握径レンジ(2 - 14)を型番にしない。'
+    - '表の見出しに4桁ベース番号(例: 6476)があり各行に .501410 のようなドット始まりサフィックスがある場合は、結合して 6476.501410
+      を型番にする。サフィックスを gauge_symbol_raw に入れない。'
+    - ゲージ長は必ず L1 列（主軸端面からホルダー先端までの全長）を使い、L2（シャンク側長さ）や L3・L4 は使わない。L1 が ER と ER-GB
+      で2列ある場合は L1 ER を優先する。
+    - FPC と FMC は milling_chuck、PGR は collet_chuck、Softsynchro / Speedsynchro / KSN
+      / SFM などのタップホルダーは tap_holder とする。
+    - shank_raw には ER 11 や ER 20 などのコレット規格ではなく、必ず主軸テーパー規格（HSK-A40、HSK-C32、SK 40、BT
+      40、PSC など）を入れる。
+    - 製品一覧・概要ページ（寸法表ではないページ）からは行を抽出しないこと。
+    - タップホルダーの SK/BT ページや PGR の SK ページでも必ず L1 列を使い、L2・L3・L4 は使わないこと。
+    - 軸方向補正量（0.5 など）、ストローク、T/C/ZA の小寸法はゲージ長にしない。L1 は通常 20 mm 以上。
+    - 注文番号は PDF 原文どおり末尾まで残す。F3131C04.1.30 や F3101C04.1.30 の .30、.52 などを落とさない。
+    series_category:
+      FPC: milling_chuck
+      FMC: milling_chuck
+      PGR: collet_chuck
+      SOFTSYNCHRO: tap_holder
+      SPEEDSYNCHRO: tap_holder
+      ソフトシンクロ: tap_holder
+      スピードシンクロ: tap_holder
+      KSN: tap_holder
+      SFM: tap_holder
+      SWITCH-MASTER: tap_holder
+  ISCAR:
+    unit: mm
+    gauge_symbols:
+    - LPR
+    - LF
+    - L
+    - L1
+    extra_candidate_hints:
+    - HSK-A63
+    - CAMFIX
+    - Order No
+    - LPR
+    - DIN69871
+    exclude_model_patterns: []
+    prompt_notes:
+    - '切削工具そのものの行は出さない。'
+    - 'ホルダー本体の寸法表があるのは MILLING_catalog_JP.pdf の「ツーリング」章（DIN 69871-A/B、DIN 69893 HSK A/E、CAMFIX、BT MAS-403、DIN 2080）。HOLEMAKING_catalog と TURNING_catalog は切削工具・旋削用なので行を抽出しない。'
+    - '型番はカタログの型番（例: DIN69871 40 HYDRO 6X68 (1)、BT30 FC ER16X100）をそのまま使う。STEP ファイル名は 3325340-BT30 FC ER16X100 のようにカタログ番号が先頭に付く。'
+    - 'ゲージ長は LPR を最優先し、LPR が無い表では LF を使う。LB・LBX・LSCWS は使わない。'
+    - 'ストレート＆モールステーパーシャンク、FLEXFIT・CLICKFIT のヘッド、コレット、ハイドロフィット関連パーツ、SPINJET、補助装置、部品は抽出しない。'
+    filename_parser:
+      enabled: true
+      gauge_min_mm: 15.0
+      gauge_max_mm: 500.0
+      strip_patterns:
+      - '\s*-\s*Basic-(?:mm|inch)$'
+      gauge_patterns:
+      - regex: 'X\s*(\d*\.\d+|\d+(?:\.\d+)?)\s*[A-Z]*$'
+        unit: auto
+        scale: 1
+        inch_if_dot_and_le: 15.0
+      category_rules:
+      - category_id: side_lock
+        patterns:
+        - '(?<![A-Z])EM\d'
+      - category_id: face_mill_arbor
+        patterns:
+        - SEM
+        - 'FM\d'
+      - category_id: tool_adapter
+        patterns:
+        - 'MB\d'
+        - 'MM\s'
+        - 'C\d+\s+AD'
+    series_category:
+      HYDRO: hydro_chuck
+      SRK: shrink_fit
+      SRKIN: shrink_fit
+      焼きばめ: shrink_fit
+      ER: collet_chuck
+      コレットチャック: collet_chuck
+      EM: side_lock
+      ウェルドン: side_lock
+      SEM: face_mill_arbor
+      FM: face_mill_arbor
+      フェイスミル: face_mill_arbor
+      CAMFIX: tool_adapter
+      タップ: tap_holder
+  Kennametal:
+    unit: mm
+    gauge_symbols:
+    - L1
+    - L
+    - LF
+    extra_candidate_hints:
+    - HSK-A63
+    - KM
+    - PSC
+    - Order No
+    - HSK63A
+    - BT40B
+    exclude_model_patterns:
+    - ^\d{6,8}$
+    prompt_notes:
+    - 'KM と PSC のホルダー本体だけを出す。'
+    - 'ホルダー本体の寸法表があるのは E 章（Systems、PDF 406〜440 ページ付近）。A（旋削）、B（刃先交換式ミーリング）、C（ソリッドエンドミル）、D（穴あけ）は切削工具なので行を抽出しない。'
+    - '日本語テキストのフォント対応が崩れて文字化けするため、日本語の見出しは当てにせず、英数字の型番（例: HSK63AHC06080M、BT50BHC12100M、HSK63AER16080M、HSK63ASMC22050M、BT30EM012236）と列記号で判断する。'
+    - '型番はカタログの型番を使い、左隣の注文番号（7桁の数字）は型番にしない。'
+    - 'ゲージ長は L1 列（主軸基準面から先端まで）を使う。L2・L9 は使わない。'
+    - 'コレット、レンチ、部品の行はホルダー本体ではない。'
+    filename_parser:
+      enabled: true
+      gauge_min_mm: 15.0
+      gauge_max_mm: 500.0
+      strip_patterns: []
+      gauge_patterns:
+      - regex: '(\d{3})M$'
+        unit: mm
+        scale: 1
+      - regex: '(\d{4})$'
+        unit: inch
+        scale: 0.01
+        inch_max: 15.0
+      - regex: '(\d{3})$'
+        unit: inch
+        scale: 0.01
+      category_rules:
+      - category_id: side_lock
+        patterns:
+        - EMFC
+        - '(?<![A-Z])MFC'
+        - '(?<![A-Z])EM\d'
+      - category_id: face_mill_arbor
+        patterns:
+        - TDSMC
+        - 'SM2?C'
+        - 'SM\d'
+        - 'SS\d'
+        - '(?<![A-Z])CS\d'
+        - 'ACS\d'
+        - 'TSCS\d'
+      - category_id: tool_adapter
+        patterns:
+        - 'KM\d'
+        - 'DL\d'
+    series_category:
+      HC: hydro_chuck
+      HYDROFORCE: hydro_chuck
+      TTGL: shrink_fit
+      TT: shrink_fit
+      ER: collet_chuck
+      SMC: face_mill_arbor
+      SM2C: face_mill_arbor
+      EM: side_lock
+      WN: side_lock
+      MC: milling_chuck
+      KM: tool_adapter
+  Tungaloy:
+    unit: mm
+    gauge_symbols:
+    - LF
+    - L
+    - L1
+    extra_candidate_hints:
+    - HSK-A63
+    - BT40
+    - Order No
+    - TungHold
+    - TungCap
+    - LF
+    exclude_model_patterns: []
+    prompt_notes:
+    - '切削工具そのものの行は出さない。'
+    - '対象は GC_2023-2024_J_Tooling.pdf（K ツーリングシステム）。Drilling・Milling・turning-grooving は切削工具なので行を抽出しない。'
+    - '型番はカタログの型番（例: BT30FCER16X70、BT30HYDRO6X60、BT40SEM32X60C）。STEP ファイル名は 3325340 - BT30FCER16X100 - Basic-mm のようにカタログ番号と Basic-mm が付く。'
+    - 'ゲージ長は LF を最優先する。LB・LB2・LSC は使わない。'
+    - 'TungCap の旋削・溝入れ・ねじ切り用ヘッド、ER コレット単体、SC ストレートコレット、プルスタッド、その他パーツ、SpinJet、トルクレンチ、SwissBore・PinzBohr のヘッド、カートリッジ、ボーリングバーバイトは抽出しない。ストレートシャンクのホルダも主軸テーパーシャンクではないので抽出しない。'
+    filename_parser:
+      enabled: true
+      gauge_min_mm: 15.0
+      gauge_max_mm: 500.0
+      strip_patterns:
+      - '\s*-\s*Basic-(?:mm|inch)$'
+      gauge_patterns:
+      - regex: 'X\s*(\d*\.\d+|\d+(?:\.\d+)?)\s*[A-Z]*$'
+        unit: auto
+        scale: 1
+        inch_if_dot_and_le: 15.0
+      category_rules:
+      - category_id: side_lock
+        patterns:
+        - '(?<![A-Z])EM\d'
+      - category_id: face_mill_arbor
+        patterns:
+        - SEM
+        - HSKFM
+        - 'FM\d'
+        - STUB
+      - category_id: tool_adapter
+        patterns:
+        - 'MT\d'
+        - ADAP
+        - ADJ
+    series_category:
+      ER: collet_chuck
+      コレットチャック: collet_chuck
+      TungHydro: hydro_chuck
+      HYDRO: hydro_chuck
+      TungShrink: shrink_fit
+      SRK: shrink_fit
+      焼きばめ: shrink_fit
+      TungMax: milling_chuck
+      パワーチャック: milling_chuck
+      EM: side_lock
+      サイドロック: side_lock
+      SEM: face_mill_arbor
+      FM: face_mill_arbor
+      シェルミル: face_mill_arbor
+      TungFlex: tool_adapter
+      TungFit: tool_adapter
+      アダプタ: tool_adapter
+      タップ: tap_holder
+  Walter:
+    unit: mm
+    gauge_symbols:
+    - l4
+    - L4
+    - L
+    - LF
+    - LPR
+    extra_candidate_hints:
+    - l4
+    - Designation
+    - HSK-A63
+    - MAS-BT
+    - NCT
+    - ScrewFit
+    - Walter Capto
+    exclude_model_patterns:
+    - '^C3[34]0'
+    - '^A33[01]'
+    - '^AB735'
+    - '^AB771'
+    - '^A2140'
+    - '^FS\d'
+    - '^ISO\s?2936'
+    - '^M\d'
+    - '^(AA|AB)191'
+    - '^(AK610|AK512|A175|A305)'
+    - '^AK52[12]'
+    - '^A(155|170|201)M\.0\.'
+    prompt_notes:
+    - 'Walter の対象は catalog-adaptors-2026-en.pdf（Adaptors for Walter tools, General Catalogue E Edition 2026、256 ページ、英語）の E2 Rotating adaptors（おおむね p64〜p235）だけとする。'
+    - 'ゲージ長は寸法表の列 l4（小文字エル＋4、図中も l4）を使う。LF・LPR は使われていない。多くの表で l4 は型番末尾の長さ（例 AB025-J40-P25-160 の 160、AK540.BT40.T09.050 の 050、C5-390B.555-40 050 の 050）と一致する。l16・l19・d11・d12 はゲージ長ではない。'
+    - '単位は基本 mm。ただし列見出しに inch とあるページ（p98、p101、p109、p121、p134、p140、p142、p144、p155、p157、p182、p183、p184、p211、p212、p218、p220、p222 など、主に ASME B5.50 / CAT と Capto のインチ品）は inch なので unit を inch にする。ASME ページでも見出しが mm のページ（p189、p204、p235 など）は mm。小数点はカンマ表記（例 66,5、1,500）。'
+    - '型番は Designation 列をそのまま使う。先頭の空白（例「 AF044-H100-W06-080」）は除く。注文番号（7 桁）は寸法表に無いので型番にしない。Capto マスターは C5-390B.555-40 050 のように途中に空白があり、STEP 名では 6425675_C5-390B.555-40_050 のようにアンダースコアになる。'
+    - '型番ファミリと分類の目安: 焼きばめ AB025・A560 は shrink_fit。油圧 AB017・AB016・AB019 は hydro_chuck。ER コレットチャック AB009（Capto 用の ER チャックを含む）は collet_chuck。サイドロック（Weldon）AF044・AB044 は side_lock。シェルミルアーバ AB001・AK155 は face_mill_arbor。同期タッピング AB035 は tap_holder。マスターアダプタ HA06・HA10・C.-390B・A100M・AK200M・AK100M、ScrewFit の AK530・AK531・AK540・AK541・AK580、ConeFit の AB371・AK681、防振（Accure-tec）の AC001・AC060 は tool_adapter。Capto 同士の延長・リダクション（C.-391 など）と NCT の延長・リダクションは extension_reducer。'
+    - '除外: p1〜p11 の表紙・目次・概要、E1 Standing adaptors（p12〜p62、旋盤用の Walter Capto 固定アダプタ、VDI DIN 69880、BMT、Accure-tec・QuadFit ボーリングバーとそのアダプタ）、E3 Assembly parts and accessories（p236〜p254、スリーブ、ER コレット C330、タッピングコレット C340、クイックチェンジコレット A330/A331、ねじ、ナット、キー、プルスタッド）、各製品ページ下部の Assembly parts / Accessories 欄（FS 番号など）。'
+    - '除外: DIN 1835 A/B・DIN 6535 HA のストレートシャンク品（AA191・AB191 モジュラーホルダ p217〜p222、AK610 ConeFit、AK512 ScrewFit、A175 延長、A305 ER）、ScrewFit 同士・円筒モジュラーの中間リダクション AK521・AK522（p130）、モジュラー NCT 側が機械側の中間品（A155M.0 シェルミル、A170M.0 偏心スリーブ用、A201M.0 小型ドリルチャック）。これらは主軸テーパーを持たない。'
+    - 'AB044（サイドロック）は STEP ライブラリにはあるが、このカタログ本文には AF044 しか出てこない。カタログに無い AB044 を推測で作らない。'
+    - '注意: パイプラインのテキスト抽出は小さい文字の下付き数字を脚注として落とすため、一部ページ（p129、p175、p223〜p225、p228、p230〜p232、p235 など）では l4 が「l」だけになって LLM に渡る。その場合も Designation 列の右にある寸法列のうち、見出しが l（元は l4）の列を使い、型番末尾の長さと照合する。'
+    series_category:
+      焼きばめ: shrink_fit
+      shrink: shrink_fit
+      油圧チャック: hydro_chuck
+      コレットチャック: collet_chuck
+      サイドロック: side_lock
+      シェルミルアーバ: face_mill_arbor
+      マスターアダプタ: tool_adapter
+      ScrewFit: tool_adapter
+      NCT: tool_adapter
+      タッピング: tap_holder
+      AB035: tap_holder
+      Synchronous: tap_holder
+      AB025: shrink_fit
+      A560: shrink_fit
+      shrink-fit: shrink_fit
+      AB017: hydro_chuck
+      AB016: hydro_chuck
+      AB019: hydro_chuck
+      hydraulic: hydro_chuck
+      AB009: collet_chuck
+      ER collet chuck: collet_chuck
+      AF044: side_lock
+      AB044: side_lock
+      AB001: face_mill_arbor
+      AK155: face_mill_arbor
+      shell mill: face_mill_arbor
+      Reduction: extension_reducer
+      HA06: tool_adapter
+      HA10: tool_adapter
+      390B: tool_adapter
+      A100M: tool_adapter
+      AK200M: tool_adapter
+      AK100M: tool_adapter
+      AK530: tool_adapter
+      AK531: tool_adapter
+      AK540: tool_adapter
+      AK541: tool_adapter
+      AK580: tool_adapter
+      AB371: tool_adapter
+      AK681: tool_adapter
+      ConeFit: tool_adapter
+      AC001: tool_adapter
+      AC060: tool_adapter
