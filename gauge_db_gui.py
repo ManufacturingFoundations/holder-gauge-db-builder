@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import ctypes
+import json
+import locale
 import os
 import queue
 import shutil
@@ -22,6 +24,8 @@ ICON_PATH = ROOT / "assets" / "gauge_db_builder_icon.ico"
 ICON_PNG_PATH = ROOT / "assets" / "gauge_db_builder_icon.png"
 APP_USER_MODEL_ID = "ManufacturingFoundations.HolderGaugeDbBuilder"
 OUTPUT_DIR = ROOT / "output"
+LOCALES_DIR = ROOT / "locales"
+FALLBACK_LANGUAGE = "en"
 
 DEFAULT_INPUT = ""
 DEFAULT_STEP_DIR = ""
@@ -52,6 +56,63 @@ def python_executable():
         if candidate.is_file():
             return str(candidate)
     return str(exe)
+
+
+def available_languages(locales_dir=None):
+    folder = Path(locales_dir or LOCALES_DIR)
+    if not folder.is_dir():
+        return []
+    return sorted(path.stem for path in folder.glob("*.json") if path.is_file())
+
+
+def detect_language(locales_dir=None):
+    available = available_languages(locales_dir)
+    candidates = []
+    if sys.platform == "win32":
+        try:
+            lang_id = int(ctypes.windll.kernel32.GetUserDefaultUILanguage())
+            if (lang_id & 0x3FF) == 0x11:
+                candidates.append("ja")
+        except Exception:
+            pass
+    for value in (
+        os.environ.get("GAUGE_DB_GUI_LANG"),
+        os.environ.get("LANG"),
+        os.environ.get("LC_ALL"),
+        os.environ.get("LC_MESSAGES"),
+    ):
+        if value:
+            candidates.append(str(value))
+    try:
+        current = locale.getlocale()[0]
+        if current:
+            candidates.append(current)
+    except Exception:
+        pass
+    for item in candidates:
+        lowered = str(item).strip().lower().replace("-", "_")
+        code = lowered.split("_")[0].split(".")[0]
+        if code == "ja" or "japan" in lowered:
+            if "ja" in available:
+                return "ja"
+        if code in available:
+            return code
+    if FALLBACK_LANGUAGE in available:
+        return FALLBACK_LANGUAGE
+    if "ja" in available:
+        return "ja"
+    return available[0] if available else FALLBACK_LANGUAGE
+
+
+def load_locale(language, locales_dir=None):
+    folder = Path(locales_dir or LOCALES_DIR)
+    path = folder / "{}.json".format(language)
+    if not path.is_file():
+        path = folder / "{}.json".format(FALLBACK_LANGUAGE)
+    if not path.is_file():
+        return {}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return data if isinstance(data, dict) else {}
 
 
 def load_vendor_names(path=None):
@@ -215,11 +276,11 @@ def check_ollama(base_url, timeout=3.0):
         try:
             with urllib.request.urlopen(url, timeout=timeout) as response:
                 if 200 <= int(response.status) < 300:
-                    return True, "接続できました: {}".format(url)
+                    return True, "ollama_ok", url
                 last_error = "HTTP {}".format(response.status)
         except (urllib.error.URLError, TimeoutError, ValueError) as error:
             last_error = str(error)
-    return False, "接続できません: {}".format(last_error or base)
+    return False, "ollama_fail", last_error or base
 
 
 def stop_process_tree(process):
@@ -243,15 +304,20 @@ def stop_process_tree(process):
 
 
 class GaugeDbGui:
-    def __init__(self, root):
+    def __init__(self, root, language=None):
         self.root = root
-        self.root.title("ホルダーゲージライン DB 作成")
-        self.root.geometry("980x820")
-        self.root.minsize(840, 700)
+        self.language = language or detect_language()
+        self.strings = load_locale(self.language)
+        self.root.title(self.t("window_title"))
+        self.root.geometry("980x860")
+        self.root.minsize(840, 740)
         self.process = None
         self.log_queue = queue.Queue()
         self.running = False
         self.input_widgets = []
+        self.status_key = "status_idle"
+        self.status_kwargs = {}
+        self._i18n_widgets = []
 
         self.mode_var = tk.StringVar(value=MODE_CATALOG)
         self.input_var = tk.StringVar(value=DEFAULT_INPUT)
@@ -267,7 +333,7 @@ class GaugeDbGui:
         self.base_url_var = tk.StringVar(value=DEFAULT_BASE_URL)
         self.text_model_var = tk.StringVar(value=DEFAULT_TEXT_MODEL)
         self.vlm_model_var = tk.StringVar(value=DEFAULT_VLM_MODEL)
-        self.status_var = tk.StringVar(value="待機中")
+        self.status_var = tk.StringVar(value=self.t("status_idle"))
         self.preview_var = tk.StringVar()
 
         self._build()
@@ -294,68 +360,151 @@ class GaugeDbGui:
         ):
             variable.trace_add("write", lambda *_args: self._refresh_preview())
 
+    def t(self, key, **kwargs):
+        text = self.strings.get(key) or load_locale(FALLBACK_LANGUAGE).get(key) or key
+        if kwargs:
+            if key == "ollama_ok":
+                kwargs = {"url": kwargs.get("url", kwargs.get("detail", ""))}
+            elif key == "ollama_fail":
+                kwargs = {"error": kwargs.get("error", kwargs.get("detail", ""))}
+            try:
+                return str(text).format(**kwargs)
+            except (KeyError, IndexError, ValueError):
+                return str(text)
+        return str(text)
+
+    def _bind_text(self, widget, key, option="text"):
+        widget.configure(**{option: self.t(key)})
+        self._i18n_widgets.append((widget, key, option))
+        return widget
+
+    def _refresh_language_choices(self):
+        codes = available_languages() or [self.language]
+        labels = []
+        self._language_codes = []
+        for code in codes:
+            labels.append(load_locale(code).get("language_name") or code)
+            self._language_codes.append(code)
+        self.language_box.configure(values=labels)
+        if self.language in self._language_codes:
+            self.language_box.current(self._language_codes.index(self.language))
+        elif labels:
+            self.language_box.current(0)
+
+    def _on_language_selected(self, _event=None):
+        index = self.language_box.current()
+        if index < 0 or index >= len(self._language_codes):
+            return
+        self.set_language(self._language_codes[index])
+
+    def set_language(self, language):
+        if language not in available_languages() and language != self.language:
+            language = detect_language()
+        self.language = language
+        self.strings = load_locale(language)
+        self.root.title(self.t("window_title"))
+        for widget, key, option in self._i18n_widgets:
+            try:
+                widget.configure(**{option: self.t(key)})
+            except tk.TclError:
+                pass
+        self.status_var.set(self.t(self.status_key, **self.status_kwargs))
+        self._refresh_language_choices()
+        if not self.running:
+            self._refresh_mode()
+
+    def _set_status(self, key, **kwargs):
+        self.status_key = key
+        self.status_kwargs = kwargs
+        self.status_var.set(self.t(key, **kwargs))
+
     def _build(self):
+        top = ttk.Frame(self.root)
+        top.pack(fill="x", padx=8, pady=(8, 0))
+        self._bind_text(ttk.Label(top), "language_label").pack(side="left")
+        self.language_var = tk.StringVar()
+        self.language_box = ttk.Combobox(top, textvariable=self.language_var, state="readonly", width=16)
+        self.language_box.pack(side="left", padx=8)
+        self.language_box.bind("<<ComboboxSelected>>", self._on_language_selected)
+        self._refresh_language_choices()
+
         frame = ttk.Frame(self.root)
         frame.pack(fill="both", expand=True, padx=8, pady=8)
         frame.columnconfigure(1, weight=1)
         frame.rowconfigure(9, weight=1)
 
-        mode = ttk.LabelFrame(frame, text="実行モード")
+        mode = ttk.LabelFrame(frame, text=self.t("mode_frame"))
+        self._bind_text(mode, "mode_frame")
         mode.grid(row=0, column=0, columnspan=3, sticky="ew", padx=4, pady=4)
-        ttk.Radiobutton(mode, text="カタログ PDF 抽出", variable=self.mode_var, value=MODE_CATALOG, command=self._refresh_mode).pack(side="left", padx=8, pady=4)
-        ttk.Radiobutton(mode, text="STEP ファイル名から抽出", variable=self.mode_var, value=MODE_FILENAMES, command=self._refresh_mode).pack(side="left", padx=8, pady=4)
-        ttk.Radiobutton(mode, text="全メーカー CSV マージのみ", variable=self.mode_var, value=MODE_MERGE, command=self._refresh_mode).pack(side="left", padx=8, pady=4)
+        self._bind_text(
+            ttk.Radiobutton(mode, variable=self.mode_var, value=MODE_CATALOG, command=self._refresh_mode),
+            "mode_catalog",
+        ).pack(side="left", padx=8, pady=4)
+        self._bind_text(
+            ttk.Radiobutton(mode, variable=self.mode_var, value=MODE_FILENAMES, command=self._refresh_mode),
+            "mode_filenames",
+        ).pack(side="left", padx=8, pady=4)
+        self._bind_text(
+            ttk.Radiobutton(mode, variable=self.mode_var, value=MODE_MERGE, command=self._refresh_mode),
+            "mode_merge",
+        ).pack(side="left", padx=8, pady=4)
         self.mode_buttons = mode.winfo_children()
 
-        common = ttk.LabelFrame(frame, text="共通")
+        common = ttk.LabelFrame(frame, text=self.t("common_frame"))
+        self._bind_text(common, "common_frame")
         common.grid(row=1, column=0, columnspan=3, sticky="ew", padx=4, pady=4)
         common.columnconfigure(1, weight=1)
-        self._path_row(common, 0, "出力フォルダ", self.output_var, self._browse_output)
-        ttk.Label(common, text="空欄でプロジェクト直下の output").grid(row=0, column=3, sticky="w", padx=8)
+        self._path_row(common, 0, "output_folder", self.output_var, self._browse_output)
+        self._bind_text(ttk.Label(common), "output_hint").grid(row=0, column=3, sticky="w", padx=8)
         self.common_frame = common
 
-        self.catalog_frame = ttk.LabelFrame(frame, text="カタログ PDF")
+        self.catalog_frame = ttk.LabelFrame(frame, text=self.t("catalog_frame"))
+        self._bind_text(self.catalog_frame, "catalog_frame")
         self.catalog_frame.grid(row=2, column=0, columnspan=3, sticky="ew", padx=4, pady=4)
         self.catalog_frame.columnconfigure(1, weight=1)
-        self._path_row(self.catalog_frame, 0, "入力フォルダ", self.input_var, self._browse_input)
-        ttk.Label(self.catalog_frame, text="メーカー").grid(row=1, column=0, sticky="w", padx=8, pady=4)
+        self._path_row(self.catalog_frame, 0, "input_folder", self.input_var, self._browse_input)
+        self._bind_text(ttk.Label(self.catalog_frame), "input_hint").grid(row=1, column=0, columnspan=3, sticky="w", padx=8)
+        self._bind_text(ttk.Label(self.catalog_frame), "vendor").grid(row=2, column=0, sticky="w", padx=8, pady=4)
         vendors = [""] + load_vendor_names()
         self.vendor_box = ttk.Combobox(self.catalog_frame, textvariable=self.vendor_var, values=vendors)
-        self.vendor_box.grid(row=1, column=1, sticky="ew", padx=4, pady=4)
-        ttk.Label(self.catalog_frame, text="空欄で全対象").grid(row=1, column=2, sticky="w", padx=8)
-        self._path_row(self.catalog_frame, 2, "PDF（任意）", self.pdf_var, self._browse_pdf, browse_text="参照")
-        self._entry_row(self.catalog_frame, 3, "ページ（例: 234,243）", self.pages_var)
-        self._entry_row(self.catalog_frame, 4, "最大ページ数", self.max_pages_var)
+        self.vendor_box.grid(row=2, column=1, sticky="ew", padx=4, pady=4)
+        self._bind_text(ttk.Label(self.catalog_frame), "vendor_all").grid(row=2, column=2, sticky="w", padx=8)
+        self._path_row(self.catalog_frame, 3, "pdf_optional", self.pdf_var, self._browse_pdf)
+        self._entry_row(self.catalog_frame, 4, "pages", self.pages_var)
+        self._entry_row(self.catalog_frame, 5, "max_pages", self.max_pages_var)
         flags = ttk.Frame(self.catalog_frame)
-        flags.grid(row=5, column=0, columnspan=3, sticky="w", padx=8, pady=4)
-        self.dry_run_check = ttk.Checkbutton(flags, text="候補ページだけ確認 (--dry-run)", variable=self.dry_run_var)
-        self.force_check = ttk.Checkbutton(flags, text="キャッシュを無視 (--force)", variable=self.force_var)
-        self.refresh_check = ttk.Checkbutton(flags, text="再抽出 (--refresh)", variable=self.refresh_var)
+        flags.grid(row=6, column=0, columnspan=3, sticky="w", padx=8, pady=4)
+        self.dry_run_check = self._bind_text(ttk.Checkbutton(flags, variable=self.dry_run_var), "dry_run")
+        self.force_check = self._bind_text(ttk.Checkbutton(flags, variable=self.force_var), "force_cache")
+        self.refresh_check = self._bind_text(ttk.Checkbutton(flags, variable=self.refresh_var), "refresh")
         self.dry_run_check.pack(side="left", padx=4)
         self.force_check.pack(side="left", padx=4)
         self.refresh_check.pack(side="left", padx=4)
 
-        self.filename_frame = ttk.LabelFrame(frame, text="STEP ファイル名")
+        self.filename_frame = ttk.LabelFrame(frame, text=self.t("filename_frame"))
+        self._bind_text(self.filename_frame, "filename_frame")
         self.filename_frame.grid(row=3, column=0, columnspan=3, sticky="ew", padx=4, pady=4)
         self.filename_frame.columnconfigure(1, weight=1)
-        self._path_row(self.filename_frame, 0, "STEP フォルダ", self.step_dir_var, self._browse_step_dir)
-        ttk.Label(self.filename_frame, text="メーカー").grid(row=1, column=0, sticky="w", padx=8, pady=4)
+        self._path_row(self.filename_frame, 0, "step_folder", self.step_dir_var, self._browse_step_dir)
+        self._bind_text(ttk.Label(self.filename_frame), "vendor").grid(row=1, column=0, sticky="w", padx=8, pady=4)
         self.filename_vendor_box = ttk.Combobox(self.filename_frame, textvariable=self.vendor_var, values=vendors)
         self.filename_vendor_box.grid(row=1, column=1, sticky="ew", padx=4, pady=4)
-        self.filename_force = ttk.Checkbutton(self.filename_frame, text="既存結果を作り直す (--force)", variable=self.force_var)
+        self.filename_force = self._bind_text(ttk.Checkbutton(self.filename_frame, variable=self.force_var), "filename_force")
         self.filename_force.grid(row=2, column=1, sticky="w", padx=4, pady=4)
 
-        llm = ttk.LabelFrame(frame, text="LLM / Ollama（通常は既定値のまま）")
+        llm = ttk.LabelFrame(frame, text=self.t("llm_frame"))
+        self._bind_text(llm, "llm_frame")
         llm.grid(row=4, column=0, columnspan=3, sticky="ew", padx=4, pady=4)
         llm.columnconfigure(1, weight=1)
         llm.columnconfigure(3, weight=1)
-        self._labeled_entry(llm, 0, 0, "URL", self.base_url_var)
-        self._labeled_entry(llm, 0, 2, "テキストモデル", self.text_model_var)
-        self._labeled_entry(llm, 1, 0, "画像モデル", self.vlm_model_var)
-        self.ollama_button = ttk.Button(llm, text="Ollama 接続確認", command=self._check_ollama)
+        self._labeled_entry(llm, 0, 0, "url", self.base_url_var)
+        self._labeled_entry(llm, 0, 2, "text_model", self.text_model_var)
+        self._labeled_entry(llm, 1, 0, "vlm_model", self.vlm_model_var)
+        self.ollama_button = self._bind_text(ttk.Button(llm, command=self._check_ollama), "ollama_check")
         self.ollama_button.grid(row=1, column=2, columnspan=2, sticky="w", padx=8, pady=4)
 
-        preview = ttk.LabelFrame(frame, text="実行コマンド")
+        preview = ttk.LabelFrame(frame, text=self.t("command_preview"))
+        self._bind_text(preview, "command_preview")
         preview.grid(row=5, column=0, columnspan=3, sticky="ew", padx=4, pady=4)
         preview.columnconfigure(0, weight=1)
         self.preview_entry = ttk.Entry(preview, textvariable=self.preview_var, state="readonly")
@@ -363,9 +512,9 @@ class GaugeDbGui:
 
         buttons = ttk.Frame(frame)
         buttons.grid(row=6, column=0, columnspan=3, sticky="ew", padx=4, pady=4)
-        self.run_button = ttk.Button(buttons, text="実行", command=self._start)
-        self.stop_button = ttk.Button(buttons, text="中断", command=self._stop_process, state="disabled")
-        self.open_button = ttk.Button(buttons, text="output フォルダを開く", command=self._open_output)
+        self.run_button = self._bind_text(ttk.Button(buttons, command=self._start), "run")
+        self.stop_button = self._bind_text(ttk.Button(buttons, command=self._stop_process, state="disabled"), "stop")
+        self.open_button = self._bind_text(ttk.Button(buttons, command=self._open_output), "open_output")
         self.run_button.pack(side="left", padx=4)
         self.stop_button.pack(side="left", padx=4)
         self.open_button.pack(side="left", padx=4)
@@ -406,46 +555,46 @@ class GaugeDbGui:
                 widgets.extend(self._collect_inputs(child))
         return widgets
 
-    def _path_row(self, frame, row, label, variable, command, browse_text="参照"):
-        ttk.Label(frame, text=label).grid(row=row, column=0, sticky="w", padx=8, pady=4)
+    def _path_row(self, frame, row, key, variable, command):
+        self._bind_text(ttk.Label(frame), key).grid(row=row, column=0, sticky="w", padx=8, pady=4)
         entry = ttk.Entry(frame, textvariable=variable)
         entry.grid(row=row, column=1, sticky="ew", padx=4, pady=4)
-        button = ttk.Button(frame, text=browse_text, command=command)
+        button = self._bind_text(ttk.Button(frame, command=command), "browse")
         button.grid(row=row, column=2, padx=8, pady=4)
 
-    def _entry_row(self, frame, row, label, variable):
-        ttk.Label(frame, text=label).grid(row=row, column=0, sticky="w", padx=8, pady=4)
+    def _entry_row(self, frame, row, key, variable):
+        self._bind_text(ttk.Label(frame), key).grid(row=row, column=0, sticky="w", padx=8, pady=4)
         ttk.Entry(frame, textvariable=variable).grid(row=row, column=1, sticky="ew", padx=4, pady=4)
 
-    def _labeled_entry(self, frame, row, column, label, variable):
-        ttk.Label(frame, text=label).grid(row=row, column=column, sticky="w", padx=8, pady=4)
+    def _labeled_entry(self, frame, row, column, key, variable):
+        self._bind_text(ttk.Label(frame), key).grid(row=row, column=column, sticky="w", padx=8, pady=4)
         ttk.Entry(frame, textvariable=variable).grid(row=row, column=column + 1, sticky="ew", padx=4, pady=4)
 
     def _browse_input(self):
         initial = self.input_var.get().strip()
-        chosen = filedialog.askdirectory(title="カタログフォルダ", initialdir=initial or str(ROOT))
+        chosen = filedialog.askdirectory(title=self.t("dialog_catalog"), initialdir=initial or str(ROOT))
         if chosen:
             self.input_var.set(chosen)
 
     def _browse_pdf(self):
         initial = self.input_var.get().strip()
         chosen = filedialog.askopenfilename(
-            title="カタログ PDF",
+            title=self.t("dialog_pdf"),
             initialdir=initial or str(ROOT),
-            filetypes=[("PDF", "*.pdf"), ("すべて", "*.*")],
+            filetypes=[("PDF", "*.pdf"), (self.t("filetype_all"), "*.*")],
         )
         if chosen:
             self.pdf_var.set(chosen)
 
     def _browse_step_dir(self):
         initial = self.step_dir_var.get().strip()
-        chosen = filedialog.askdirectory(title="STEP フォルダ", initialdir=initial or str(ROOT))
+        chosen = filedialog.askdirectory(title=self.t("dialog_step"), initialdir=initial or str(ROOT))
         if chosen:
             self.step_dir_var.set(chosen)
 
     def _browse_output(self):
         initial = self.output_var.get().strip()
-        chosen = filedialog.askdirectory(title="出力フォルダ", initialdir=initial or str(OUTPUT_DIR if OUTPUT_DIR.is_dir() else ROOT))
+        chosen = filedialog.askdirectory(title=self.t("dialog_output"), initialdir=initial or str(OUTPUT_DIR if OUTPUT_DIR.is_dir() else ROOT))
         if chosen:
             self.output_var.set(chosen)
 
@@ -525,34 +674,34 @@ class GaugeDbGui:
         if output_text:
             output_path = resolve_output_dir(output_text)
             if output_path.exists() and not output_path.is_dir():
-                messagebox.showerror("入力エラー", "出力フォルダにはフォルダを指定してください。")
+                messagebox.showerror(self.t("error_title"), self.t("error_output_not_dir"))
                 return False
         if mode == MODE_CATALOG:
             folder = self.input_var.get().strip()
             if not folder:
-                messagebox.showerror("入力エラー", "カタログフォルダを選んでください。")
+                messagebox.showerror(self.t("error_title"), self.t("error_catalog_required"))
                 return False
             if not Path(folder).is_dir():
-                messagebox.showerror("入力エラー", "カタログフォルダがありません。入力フォルダを選び直してください。")
+                messagebox.showerror(self.t("error_title"), self.t("error_catalog_missing"))
                 return False
             pages = self.pages_var.get().strip()
             if pages:
                 for item in pages.split(","):
                     item = item.strip()
                     if item and not item.isdigit():
-                        messagebox.showerror("入力エラー", "ページは 234,243 のように数字で指定してください。")
+                        messagebox.showerror(self.t("error_title"), self.t("error_pages"))
                         return False
             max_pages = self.max_pages_var.get().strip()
             if max_pages and not max_pages.isdigit():
-                messagebox.showerror("入力エラー", "最大ページ数は整数で指定してください。")
+                messagebox.showerror(self.t("error_title"), self.t("error_max_pages"))
                 return False
         elif mode == MODE_FILENAMES:
             folder = self.step_dir_var.get().strip()
             if not folder:
-                messagebox.showerror("入力エラー", "STEP フォルダを選んでください。")
+                messagebox.showerror(self.t("error_title"), self.t("error_step_required"))
                 return False
             if not Path(folder).is_dir():
-                messagebox.showerror("入力エラー", "STEP フォルダがありません。STEP フォルダを選び直してください。")
+                messagebox.showerror(self.t("error_title"), self.t("error_step_missing"))
                 return False
         return True
 
@@ -564,7 +713,7 @@ class GaugeDbGui:
         self.log.delete("1.0", "end")
         self.log.configure(state="disabled")
         self._append_log(format_command(command))
-        self.status_var.set("実行中")
+        self._set_status("status_running")
         self._set_running(True)
         thread = threading.Thread(target=self._run_process, args=(command,), daemon=True)
         thread.start()
@@ -593,7 +742,7 @@ class GaugeDbGui:
             code = self.process.wait()
             self.log_queue.put(("done", code))
         except Exception as error:
-            self.log_queue.put(("line", "起動できませんでした: {}".format(error)))
+            self.log_queue.put(("line", self.t("log_start_failed", error=error)))
             self.log_queue.put(("done", 1))
 
     def _drain_log(self):
@@ -603,8 +752,8 @@ class GaugeDbGui:
                 if kind == "line":
                     self._append_log(payload)
                 else:
-                    self.status_var.set("終了コード {}".format(payload))
-                    self._append_log("終了コード {}".format(payload))
+                    self._set_status("status_exit", code=payload)
+                    self._append_log(self.t("status_exit", code=payload))
                     self._set_running(False)
                     self.process = None
         except queue.Empty:
@@ -613,11 +762,17 @@ class GaugeDbGui:
 
     def _stop_process(self):
         if self.process is not None:
-            self._append_log("中断しています")
+            self._append_log(self.t("log_stopping"))
             stop_process_tree(self.process)
 
     def _check_ollama(self):
-        ok, message = check_ollama(self.base_url_var.get())
+        ok, key, detail = check_ollama(self.base_url_var.get())
+        if key == "ollama_ok":
+            message = self.t(key, url=detail)
+        else:
+            message = self.t(key, error=detail)
+        self.status_key = key
+        self.status_kwargs = {"url": detail} if ok else {"error": detail}
         self.status_var.set(message)
         self._append_log(message)
         if not ok:
@@ -630,7 +785,7 @@ class GaugeDbGui:
 
     def _on_close(self):
         if self.running:
-            if not messagebox.askyesno("確認", "処理中です。中断して閉じますか。"):
+            if not messagebox.askyesno(self.t("confirm_title"), self.t("confirm_close")):
                 return
             self._stop_process()
         self.root.destroy()

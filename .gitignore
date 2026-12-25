@@ -15,6 +15,7 @@ cache/
 output/
 *.csv
 *.json
+!locales/*.json
 *.pdf
 *.png
 !assets/*.png
