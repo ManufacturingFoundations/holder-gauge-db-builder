@@ -28,7 +28,8 @@ class FilenameParserTest(unittest.TestCase):
     def test_cli_keeps_pdf_flow_and_adds_filename_flags(self):
         args = parse_args(["--from-filenames", "--vendor", "BIG"])
         self.assertTrue(args.from_filenames)
-        self.assertEqual(args.step_dir, r"D:\ホルダーライブラリ作成")
+        self.assertEqual(args.step_dir, "")
+        self.assertEqual(parse_args([]).output, "")
         self.assertFalse(parse_args([]).from_filenames)
         enabled = select_vendors(self.profiles, "")
         self.assertEqual(

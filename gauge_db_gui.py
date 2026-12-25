@@ -18,15 +18,14 @@ from tkinter import filedialog, messagebox, ttk
 ROOT = Path(__file__).resolve().parent
 SCRIPT = ROOT / "build_gauge_db.py"
 PROFILE_PATH = ROOT / "config" / "vendor_profiles.yaml"
-ICON_SOURCE = Path(r"C:\Users\yutaka0928\grokbot_tmp\gauge_db_builder_icon.ico")
 ICON_PATH = ROOT / "assets" / "gauge_db_builder_icon.ico"
-ICON_PNG_SOURCE = Path(r"C:\Users\yutaka0928\grokbot_tmp\gauge_db_builder_icon.png")
 ICON_PNG_PATH = ROOT / "assets" / "gauge_db_builder_icon.png"
 APP_USER_MODEL_ID = "ManufacturingFoundations.HolderGaugeDbBuilder"
 OUTPUT_DIR = ROOT / "output"
 
-DEFAULT_INPUT = r"D:\ホルダーライブラリ作成\カタログ"
-DEFAULT_STEP_DIR = r"D:\ホルダーライブラリ作成"
+DEFAULT_INPUT = ""
+DEFAULT_STEP_DIR = ""
+DEFAULT_OUTPUT = ""
 DEFAULT_BASE_URL = "http://localhost:11434/v1"
 DEFAULT_TEXT_MODEL = "qwen2.5:14b"
 DEFAULT_VLM_MODEL = "qwen2.5vl:7b"
@@ -75,29 +74,22 @@ def load_vendor_names(path=None):
 
 
 def ensure_icon(source=None, dest=None):
-    source = Path(source or ICON_SOURCE)
     dest = Path(dest or ICON_PATH)
+    source = Path(source) if source else dest
     try:
-        if source.is_file():
+        if source.is_file() and source.resolve() != dest.resolve():
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, dest)
         if dest.is_file():
             return dest
     except OSError:
         return dest if dest.is_file() else None
-    return None
+    return dest if dest.is_file() else None
 
 
 def apply_window_icon(root, icon_path=None, png_path=None):
     path = Path(icon_path) if icon_path else ensure_icon()
     png = Path(png_path) if png_path else ICON_PNG_PATH
-    if (png is None or not png.is_file()) and ICON_PNG_SOURCE.is_file():
-        try:
-            ICON_PNG_PATH.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(ICON_PNG_SOURCE, ICON_PNG_PATH)
-            png = ICON_PNG_PATH
-        except OSError:
-            png = ICON_PNG_PATH if ICON_PNG_PATH.is_file() else png
     applied = False
     if path is not None and path.is_file():
         try:
@@ -128,6 +120,16 @@ def _text(value):
     return str(value or "").strip()
 
 
+def resolve_output_dir(value=""):
+    text = _text(value)
+    if not text:
+        return OUTPUT_DIR
+    path = Path(text)
+    if not path.is_absolute():
+        path = ROOT / path
+    return path
+
+
 def build_command(
     mode,
     input_dir="",
@@ -142,6 +144,7 @@ def build_command(
     base_url="",
     text_model="",
     vlm_model="",
+    output_dir="",
     python=None,
     script=None,
 ):
@@ -151,19 +154,28 @@ def build_command(
         str(script or SCRIPT),
     ]
     vendor = _text(vendor)
+    output_dir = _text(output_dir)
     if mode == MODE_MERGE:
         command.append("--merge-only")
+        if output_dir:
+            command.extend(["--output", output_dir])
         return command
     if mode == MODE_FILENAMES:
         command.append("--from-filenames")
-        command.extend(["--step-dir", _text(step_dir) or DEFAULT_STEP_DIR])
+        step_dir = _text(step_dir)
+        if step_dir:
+            command.extend(["--step-dir", step_dir])
         if vendor:
             command.extend(["--vendor", vendor])
         if force:
             command.append("--force")
+        if output_dir:
+            command.extend(["--output", output_dir])
         return command
 
-    command.extend(["--input", _text(input_dir) or DEFAULT_INPUT])
+    input_dir = _text(input_dir)
+    if input_dir:
+        command.extend(["--input", input_dir])
     if vendor:
         command.extend(["--vendor", vendor])
     pdf = _text(pdf)
@@ -184,6 +196,8 @@ def build_command(
     command.extend(["--base-url", _text(base_url) or DEFAULT_BASE_URL])
     command.extend(["--text-model", _text(text_model) or DEFAULT_TEXT_MODEL])
     command.extend(["--vlm-model", _text(vlm_model) or DEFAULT_VLM_MODEL])
+    if output_dir:
+        command.extend(["--output", output_dir])
     return command
 
 
@@ -241,6 +255,7 @@ class GaugeDbGui:
 
         self.mode_var = tk.StringVar(value=MODE_CATALOG)
         self.input_var = tk.StringVar(value=DEFAULT_INPUT)
+        self.output_var = tk.StringVar(value=DEFAULT_OUTPUT)
         self.vendor_var = tk.StringVar()
         self.pdf_var = tk.StringVar()
         self.pages_var = tk.StringVar()
@@ -264,6 +279,7 @@ class GaugeDbGui:
         for variable in (
             self.mode_var,
             self.input_var,
+            self.output_var,
             self.vendor_var,
             self.pdf_var,
             self.pages_var,
@@ -282,7 +298,7 @@ class GaugeDbGui:
         frame = ttk.Frame(self.root)
         frame.pack(fill="both", expand=True, padx=8, pady=8)
         frame.columnconfigure(1, weight=1)
-        frame.rowconfigure(8, weight=1)
+        frame.rowconfigure(9, weight=1)
 
         mode = ttk.LabelFrame(frame, text="実行モード")
         mode.grid(row=0, column=0, columnspan=3, sticky="ew", padx=4, pady=4)
@@ -291,8 +307,15 @@ class GaugeDbGui:
         ttk.Radiobutton(mode, text="全メーカー CSV マージのみ", variable=self.mode_var, value=MODE_MERGE, command=self._refresh_mode).pack(side="left", padx=8, pady=4)
         self.mode_buttons = mode.winfo_children()
 
+        common = ttk.LabelFrame(frame, text="共通")
+        common.grid(row=1, column=0, columnspan=3, sticky="ew", padx=4, pady=4)
+        common.columnconfigure(1, weight=1)
+        self._path_row(common, 0, "出力フォルダ", self.output_var, self._browse_output)
+        ttk.Label(common, text="空欄でプロジェクト直下の output").grid(row=0, column=3, sticky="w", padx=8)
+        self.common_frame = common
+
         self.catalog_frame = ttk.LabelFrame(frame, text="カタログ PDF")
-        self.catalog_frame.grid(row=1, column=0, columnspan=3, sticky="ew", padx=4, pady=4)
+        self.catalog_frame.grid(row=2, column=0, columnspan=3, sticky="ew", padx=4, pady=4)
         self.catalog_frame.columnconfigure(1, weight=1)
         self._path_row(self.catalog_frame, 0, "入力フォルダ", self.input_var, self._browse_input)
         ttk.Label(self.catalog_frame, text="メーカー").grid(row=1, column=0, sticky="w", padx=8, pady=4)
@@ -313,7 +336,7 @@ class GaugeDbGui:
         self.refresh_check.pack(side="left", padx=4)
 
         self.filename_frame = ttk.LabelFrame(frame, text="STEP ファイル名")
-        self.filename_frame.grid(row=2, column=0, columnspan=3, sticky="ew", padx=4, pady=4)
+        self.filename_frame.grid(row=3, column=0, columnspan=3, sticky="ew", padx=4, pady=4)
         self.filename_frame.columnconfigure(1, weight=1)
         self._path_row(self.filename_frame, 0, "STEP フォルダ", self.step_dir_var, self._browse_step_dir)
         ttk.Label(self.filename_frame, text="メーカー").grid(row=1, column=0, sticky="w", padx=8, pady=4)
@@ -323,7 +346,7 @@ class GaugeDbGui:
         self.filename_force.grid(row=2, column=1, sticky="w", padx=4, pady=4)
 
         llm = ttk.LabelFrame(frame, text="LLM / Ollama（通常は既定値のまま）")
-        llm.grid(row=3, column=0, columnspan=3, sticky="ew", padx=4, pady=4)
+        llm.grid(row=4, column=0, columnspan=3, sticky="ew", padx=4, pady=4)
         llm.columnconfigure(1, weight=1)
         llm.columnconfigure(3, weight=1)
         self._labeled_entry(llm, 0, 0, "URL", self.base_url_var)
@@ -333,13 +356,13 @@ class GaugeDbGui:
         self.ollama_button.grid(row=1, column=2, columnspan=2, sticky="w", padx=8, pady=4)
 
         preview = ttk.LabelFrame(frame, text="実行コマンド")
-        preview.grid(row=4, column=0, columnspan=3, sticky="ew", padx=4, pady=4)
+        preview.grid(row=5, column=0, columnspan=3, sticky="ew", padx=4, pady=4)
         preview.columnconfigure(0, weight=1)
         self.preview_entry = ttk.Entry(preview, textvariable=self.preview_var, state="readonly")
         self.preview_entry.grid(row=0, column=0, sticky="ew", padx=6, pady=6)
 
         buttons = ttk.Frame(frame)
-        buttons.grid(row=5, column=0, columnspan=3, sticky="ew", padx=4, pady=4)
+        buttons.grid(row=6, column=0, columnspan=3, sticky="ew", padx=4, pady=4)
         self.run_button = ttk.Button(buttons, text="実行", command=self._start)
         self.stop_button = ttk.Button(buttons, text="中断", command=self._stop_process, state="disabled")
         self.open_button = ttk.Button(buttons, text="output フォルダを開く", command=self._open_output)
@@ -349,7 +372,7 @@ class GaugeDbGui:
         ttk.Label(buttons, textvariable=self.status_var).pack(side="left", padx=12)
 
         log_box = ttk.Frame(frame)
-        log_box.grid(row=8, column=0, columnspan=3, sticky="nsew", padx=4, pady=4)
+        log_box.grid(row=9, column=0, columnspan=3, sticky="nsew", padx=4, pady=4)
         log_box.columnconfigure(0, weight=1)
         log_box.rowconfigure(0, weight=1)
         self.log = tk.Text(log_box, height=16, wrap="word")
@@ -372,6 +395,7 @@ class GaugeDbGui:
         self.catalog_widgets = self._collect_inputs(self.catalog_frame)
         self.filename_widgets = self._collect_inputs(self.filename_frame)
         self.llm_widgets = self._collect_inputs(llm)
+        self.common_widgets = self._collect_inputs(self.common_frame)
 
     def _collect_inputs(self, frame):
         widgets = []
@@ -398,23 +422,32 @@ class GaugeDbGui:
         ttk.Entry(frame, textvariable=variable).grid(row=row, column=column + 1, sticky="ew", padx=4, pady=4)
 
     def _browse_input(self):
-        chosen = filedialog.askdirectory(title="カタログフォルダ", initialdir=self.input_var.get() or DEFAULT_INPUT)
+        initial = self.input_var.get().strip()
+        chosen = filedialog.askdirectory(title="カタログフォルダ", initialdir=initial or str(ROOT))
         if chosen:
             self.input_var.set(chosen)
 
     def _browse_pdf(self):
+        initial = self.input_var.get().strip()
         chosen = filedialog.askopenfilename(
             title="カタログ PDF",
-            initialdir=self.input_var.get() or DEFAULT_INPUT,
+            initialdir=initial or str(ROOT),
             filetypes=[("PDF", "*.pdf"), ("すべて", "*.*")],
         )
         if chosen:
             self.pdf_var.set(chosen)
 
     def _browse_step_dir(self):
-        chosen = filedialog.askdirectory(title="STEP フォルダ", initialdir=self.step_dir_var.get() or DEFAULT_STEP_DIR)
+        initial = self.step_dir_var.get().strip()
+        chosen = filedialog.askdirectory(title="STEP フォルダ", initialdir=initial or str(ROOT))
         if chosen:
             self.step_dir_var.set(chosen)
+
+    def _browse_output(self):
+        initial = self.output_var.get().strip()
+        chosen = filedialog.askdirectory(title="出力フォルダ", initialdir=initial or str(OUTPUT_DIR if OUTPUT_DIR.is_dir() else ROOT))
+        if chosen:
+            self.output_var.set(chosen)
 
     def _current_command(self):
         pdf = self.pdf_var.get().strip()
@@ -434,6 +467,7 @@ class GaugeDbGui:
             base_url=self.base_url_var.get(),
             text_model=self.text_model_var.get(),
             vlm_model=self.vlm_model_var.get(),
+            output_dir=self.output_var.get(),
         )
 
     def _refresh_preview(self):
@@ -476,19 +510,30 @@ class GaugeDbGui:
             self._set_widget_state(self.catalog_widgets, False)
             self._set_widget_state(self.filename_widgets, False)
             self._set_widget_state(self.llm_widgets, False)
+            self._set_widget_state(self.common_widgets, False)
             self.run_button.configure(state="disabled")
         else:
             self._set_widget_state(self.input_widgets, True)
             self._set_widget_state(self.mode_buttons, True)
+            self._set_widget_state(self.common_widgets, True)
             self._refresh_mode()
             self.run_button.configure(state="normal")
 
     def _validate(self):
         mode = self.mode_var.get()
+        output_text = self.output_var.get().strip()
+        if output_text:
+            output_path = resolve_output_dir(output_text)
+            if output_path.exists() and not output_path.is_dir():
+                messagebox.showerror("入力エラー", "出力フォルダにはフォルダを指定してください。")
+                return False
         if mode == MODE_CATALOG:
-            folder = self.input_var.get().strip() or DEFAULT_INPUT
-            if not Path(folder).is_dir():
+            folder = self.input_var.get().strip()
+            if not folder:
                 messagebox.showerror("入力エラー", "カタログフォルダを選んでください。")
+                return False
+            if not Path(folder).is_dir():
+                messagebox.showerror("入力エラー", "カタログフォルダがありません。入力フォルダを選び直してください。")
                 return False
             pages = self.pages_var.get().strip()
             if pages:
@@ -502,9 +547,12 @@ class GaugeDbGui:
                 messagebox.showerror("入力エラー", "最大ページ数は整数で指定してください。")
                 return False
         elif mode == MODE_FILENAMES:
-            folder = self.step_dir_var.get().strip() or DEFAULT_STEP_DIR
-            if not Path(folder).is_dir():
+            folder = self.step_dir_var.get().strip()
+            if not folder:
                 messagebox.showerror("入力エラー", "STEP フォルダを選んでください。")
+                return False
+            if not Path(folder).is_dir():
+                messagebox.showerror("入力エラー", "STEP フォルダがありません。STEP フォルダを選び直してください。")
                 return False
         return True
 
@@ -576,8 +624,9 @@ class GaugeDbGui:
             messagebox.showwarning("Ollama", message)
 
     def _open_output(self):
-        OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-        os.startfile(str(OUTPUT_DIR))
+        folder = resolve_output_dir(self.output_var.get())
+        folder.mkdir(parents=True, exist_ok=True)
+        os.startfile(str(folder))
 
     def _on_close(self):
         if self.running:

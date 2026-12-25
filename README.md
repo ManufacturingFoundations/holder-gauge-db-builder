@@ -16,26 +16,27 @@ Ollama が `http://localhost:11434/v1` で動いている必要があります�
 
 ## 使い方
 
-候補ページだけ確認する。
+候補ページだけ確認する。`--input` にカタログのメーカー別フォルダを指定します。
 
 ```bat
-.\.venv\Scripts\python.exe build_gauge_db.py --dry-run
+.\.venv\Scripts\python.exe build_gauge_db.py --input <catalog-dir> --dry-run
 ```
 
 `--max-pages` はメーカーごとの候補ページ上限です。1 社だけ少数ページで抽出する。
 
 ```bat
-.\.venv\Scripts\python.exe build_gauge_db.py --vendor NIKKEN --max-pages 5
-.\.venv\Scripts\python.exe build_gauge_db.py --vendor NIKKEN --pdf nc_tool_system --max-pages 5
-.\.venv\Scripts\python.exe build_gauge_db.py --vendor HAIMER --pdf Master-catalog_JP --pages 234,243,264 --refresh
+.\.venv\Scripts\python.exe build_gauge_db.py --input <catalog-dir> --vendor NIKKEN --max-pages 5
+.\.venv\Scripts\python.exe build_gauge_db.py --input <catalog-dir> --vendor NIKKEN --pdf nc_tool_system --max-pages 5
+.\.venv\Scripts\python.exe build_gauge_db.py --input <catalog-dir> --vendor HAIMER --pdf Master-catalog_JP --pages 234,243,264 --refresh
 ```
 
-既存 CSV を結合する。
+既存 CSV を結合する。`--output` を省略するとプロジェクト直下の `output` を使います。
 
 ```bat
 .\.venv\Scripts\python.exe build_gauge_db.py --merge-only
+.\.venv\Scripts\python.exe build_gauge_db.py --merge-only --output <csv-dir>
 ```
 
-出力は `output/<vendor>_gauge_db.csv`、`output/<vendor>_needs_review.csv`、`output/all_vendors_gauge_db.csv` です。文字コードは UTF-8 BOM です。途中結果は `cache/<vendor>/<pdf>/page_XXXX.json` に残し、再実行時は処理済みページを飛ばします。やり直すときは `--force` または `--refresh` を付けます。`--pages` は指定ページだけを処理し、結果は `output/spot_<vendor>_<pdf>_gauge_db.csv` に書きます。`--dry-run` は PyMuPDF だけで候補を数えます。
+出力は `<output>/<vendor>_gauge_db.csv`、`<output>/<vendor>_needs_review.csv`、`<output>/all_vendors_gauge_db.csv` です。文字コードは UTF-8 BOM です。途中結果は `cache/<vendor>/<pdf>/page_XXXX.json` に残し、再実行時は処理済みページを飛ばします。やり直すときは `--force` または `--refresh` を付けます。`--pages` は指定ページだけを処理し、結果は `<output>/spot_<vendor>_<pdf>_gauge_db.csv` に書きます。`--dry-run` は PyMuPDF だけで候補を数えます。`--input` または `--step-dir` が空のときは案内を出して停止します。
 
 メーカー固有の記号やシリーズ名は `config/vendor_profiles.yaml` で足します。

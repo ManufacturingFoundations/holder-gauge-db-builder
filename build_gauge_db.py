@@ -45,7 +45,9 @@ CSV_FIELDS = [
     "source_pdf",
     "source_page",
 ]
-DEFAULT_INPUT = r"D:\ホルダーライブラリ作成\カタログ"
+DEFAULT_INPUT = ""
+DEFAULT_STEP_DIR = ""
+DEFAULT_OUTPUT = "output"
 
 
 def write_csv(path, rows):
@@ -75,6 +77,16 @@ def is_full_vendor_csv(path):
     if name == "all_vendors_gauge_db.csv" or name.startswith("spot_"):
         return False
     return name.endswith("_gauge_db.csv")
+
+
+def resolve_output_dir(value):
+    text = str(value or "").strip()
+    if not text or text == DEFAULT_OUTPUT:
+        return ROOT / DEFAULT_OUTPUT
+    path = Path(text)
+    if not path.is_absolute():
+        path = ROOT / path
+    return path
 
 
 def merge_vendor_csvs(output_dir):
@@ -165,7 +177,8 @@ def parse_pages(value):
     return pages
 
 
-def process_vendor(folder, args, profiles):
+def process_vendor(folder, args, profiles, output_dir=None):
+    output_dir = Path(output_dir or resolve_output_dir(getattr(args, "output", "")))
     vendor = folder.name
     profile = vendor_profile(profiles, vendor)
     hints = (profile.get("gauge_symbols") or []) + (profile.get("extra_candidate_hints") or [])
@@ -273,15 +286,16 @@ def process_vendor(folder, args, profiles):
     else:
         out_name = "{}_gauge_db.csv".format(safe_name(vendor))
         review_name = "{}_needs_review.csv".format(safe_name(vendor))
-    write_csv(ROOT / "output" / out_name, rows)
+    write_csv(output_dir / out_name, rows)
     review = [row for row in rows if row.get("needs_review")]
-    write_csv(ROOT / "output" / review_name, review)
+    write_csv(output_dir / review_name, review)
     return rows, page_times
 
 
 def parse_args(argv):
     parser = argparse.ArgumentParser(description="カタログ PDF からゲージライン CSV を作ります")
-    parser.add_argument("--input", default=DEFAULT_INPUT)
+    parser.add_argument("--input", default=DEFAULT_INPUT, help="カタログ PDF のメーカー別フォルダ")
+    parser.add_argument("--output", default="", help="CSV の出力フォルダ。省略時はプロジェクト直下の output")
     parser.add_argument("--vendor", default="")
     parser.add_argument("--pdf", default="")
     parser.add_argument("--max-pages", type=int, default=None)
@@ -294,12 +308,16 @@ def parse_args(argv):
     parser.add_argument("--text-model", default="qwen2.5:14b")
     parser.add_argument("--vlm-model", default="qwen2.5vl:7b")
     parser.add_argument("--from-filenames", action="store_true")
-    parser.add_argument("--step-dir", default=r"D:\ホルダーライブラリ作成")
+    parser.add_argument("--step-dir", default=DEFAULT_STEP_DIR, help="STEP ファイルのメーカー別フォルダ")
     return parser.parse_args(argv)
 
 
-def run_from_filenames(args, profiles):
-    step_root = Path(args.step_dir)
+def run_from_filenames(args, profiles, output_dir=None):
+    step_text = str(args.step_dir or "").strip()
+    if not step_text:
+        print("STEP フォルダを指定してください。--step-dir で STEP フォルダを指定します。", flush=True)
+        return 2
+    step_root = Path(step_text)
     if not step_root.is_dir():
         print("STEP フォルダがありません: {}".format(step_root), flush=True)
         return 2
@@ -307,7 +325,7 @@ def run_from_filenames(args, profiles):
     if not names:
         print("filename_parser の対象メーカーがありません", flush=True)
         return 2
-    output_dir = ROOT / "output"
+    output_dir = Path(output_dir or resolve_output_dir(getattr(args, "output", "")))
     output_dir.mkdir(parents=True, exist_ok=True)
     for name in names:
         profile = vendor_profile(profiles, name)
@@ -330,16 +348,20 @@ def run_from_filenames(args, profiles):
 
 def main(argv=None):
     args = parse_args(sys.argv[1:] if argv is None else argv)
-    output_dir = ROOT / "output"
-    output_dir.mkdir(parents=True, exist_ok=True)
+    output_dir = resolve_output_dir(args.output)
     if args.merge_only:
+        output_dir.mkdir(parents=True, exist_ok=True)
         rows = merge_vendor_csvs(output_dir)
         print("merged {}".format(len(rows)), flush=True)
         return 0
     profiles = load_profiles(ROOT / "config" / "vendor_profiles.yaml")
     if args.from_filenames:
-        return run_from_filenames(args, profiles)
-    catalog_root = Path(args.input)
+        return run_from_filenames(args, profiles, output_dir)
+    input_text = str(args.input or "").strip()
+    if not input_text:
+        print("入力フォルダを指定してください。--input でカタログフォルダを指定します。", flush=True)
+        return 2
+    catalog_root = Path(input_text)
     if not catalog_root.is_dir():
         print("入力フォルダがありません: {}".format(catalog_root), flush=True)
         return 2
@@ -350,8 +372,9 @@ def main(argv=None):
     if not folders:
         print("対象メーカーがありません", flush=True)
         return 2
+    output_dir.mkdir(parents=True, exist_ok=True)
     for folder in folders:
-        rows, page_times = process_vendor(folder, args, profiles)
+        rows, page_times = process_vendor(folder, args, profiles, output_dir)
         review = sum(1 for row in rows if row.get("needs_review"))
         mean_sec = sum(page_times) / len(page_times) if page_times else 0.0
         print(
